@@ -51,6 +51,11 @@ def _mitm(items, W):
 
 def _pareto(items, W):
     # Safety net only (the bounds guarantee one of the methods above applies).
+    # For one weight only the best value can survive: a pair with the same
+    # weight and a lower value is dominated, so it is dropped here. Without
+    # this the frontier grows with every equal-weight pair (it did not finish
+    # in 30 s / ~900 MB on N=20000, W=60) instead of staying bounded by the
+    # number of distinct weights.
     front = [(0, 0)]
     for w, v in items:
         cand = front + [(a + w, b + v) for a, b in front if a + w <= W]
@@ -58,7 +63,11 @@ def _pareto(items, W):
         nf = []
         bv = -1
         for a, b in cand:
-            if b > bv:
+            if nf and a == nf[-1][0]:
+                if b > nf[-1][1]:
+                    nf[-1] = (a, b)
+                    bv = b
+            elif b > bv:
                 nf.append((a, b))
                 bv = b
         front = nf
